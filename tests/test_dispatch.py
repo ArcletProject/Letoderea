@@ -153,11 +153,11 @@ async def test_external_dispatch():
 async def test_priority():
     executed = []
 
-    @le.use("test", priority=10)
+    @le.on("test", priority=10)
     async def _1():
         executed.append(1)
 
-    @le.use("test", priority=1)
+    @le.on("test", priority=1)
     async def _2():
         executed.append(2)
 

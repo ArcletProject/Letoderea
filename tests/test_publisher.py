@@ -146,13 +146,13 @@ async def test_validate():
         ctx.update({"called": ev.called, "user": ev.user, "content": ev.content})
         return ctx
 
-    @le.use(validate)
+    @le.on(validate)
     async def v1(called: str, user: str, content: str):
         """Get a message for a user."""
         assert content in ("Hello!", "World!")
         return f"{called!r} by {user}"
 
-    @le.use(validate_test)
+    @le.on(validate_test)
     async def v2(called: str, user: str, content: str):
         """Get a message for a user, but only if the called is 'test' and the user is 'test"""
         assert content == "Hello!"

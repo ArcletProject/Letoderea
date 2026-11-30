@@ -7,18 +7,19 @@ from dataclasses import dataclass
 from itertools import chain
 from operator import attrgetter
 from types import AsyncGeneratorType
-from typing import Any, TypeVar, cast, overload
+from typing import Any, Literal, TypeVar, cast, overload
 from typing_extensions import dataclass_transform
 
 from .context import Contexts, generate_contexts, shared_suppliers
 from .exceptions import BLOCK, STOP, _ExitException
 from .provider import get_providers, provide
 from .publisher import Publisher, _publishers, define, get_publishers
-from .scope import Scope, SubscriberSlot,scope_ctx,  _scopes, on, use  # noqa: F401
+from .scope import Scope, SubscriberSlot,scope_ctx,  _scopes, on  # noqa: F401
 from .subscriber import Subscriber
 from .utils import Force, Result, Resultable, add_task
 
 T = TypeVar("T")
+use = on
 
 
 def add_shared_supplier(supplier: Callable[[Contexts], Awaitable[None]]):
@@ -281,25 +282,27 @@ def publish(event: Any, scope: str | Scope | None = None, inherit_ctx: Contexts 
 
 
 @overload
-def post(event: Resultable[T], scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, validate: bool = False) -> asyncio.Task[Result[T] | None]: ...
+def post(event: Resultable[Any, T], *, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, validate: Literal[True]) -> asyncio.Task[Result[T] | None]: ...
 @overload
-def post(event: Any, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, validate: bool = False) -> asyncio.Task[Result[Any] | None]: ...
-def post(event: Any, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, validate: bool = False):
+def post(event: Any, *, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, validate: bool = False) -> asyncio.Task[Result[Any] | None]: ...
+def post(event: Any, *, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, validate: bool = False):
     """发布事件，并行处理所有响应并返回第一个响应结果"""
     return add_task(_post(event, scope, inherit_ctx=inherit_ctx, validate=validate))
 
 
 @overload
-def waterfall(event: Resultable[T], scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, concurrent: bool = False) -> AsyncGenerator[Result[T], Any]: ...
+def waterfall(event: Resultable[Any, T], *, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, concurrent: bool = False, validate: Literal[True]) -> AsyncGenerator[Result[T], Any]: ...
 @overload
-def waterfall(event: Any, scope: str | Scope | None = None,  inherit_ctx: Contexts | None = None, concurrent: bool = False) -> AsyncGenerator[Result[Any], Any]: ...
-async def waterfall(event: Any, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, concurrent: bool = False):  # pragma: no cover
+def waterfall(event: Any, *, scope: str | Scope | None = None,  inherit_ctx: Contexts | None = None, concurrent: bool = False, validate: bool = False) -> AsyncGenerator[Result[Any], Any]: ...
+async def waterfall(event: Any, *, scope: str | Scope | None = None, inherit_ctx: Contexts | None = None, concurrent: bool = False, validate: bool = False):  # pragma: no cover
     """发布事件，并行处理事件，逐个产出所有响应结果"""
     async for res in broadcast(event, scope, inherit_ctx=inherit_ctx, concurrent=concurrent):
         if res.__class__ is Force:
             res = res.value
-        yield res if isinstance(res, Result) else Result(res)
-
+        if validate and hasattr(event, "check_result"):
+            yield cast(Resultable, event).check_result(res.value if isinstance(res, Result) else res)
+        else:
+            yield res if isinstance(res, Result) else Result(res)
 
 C = TypeVar("C")
 

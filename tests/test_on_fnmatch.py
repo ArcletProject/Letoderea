@@ -28,7 +28,7 @@ class DeriveEventC(BaseEvent):
 async def test_fnmatch():
     results = []
 
-    @le.use("use_event/*")
+    @le.on("use_event/*")
     async def f1(foo, bar):
         results.append((foo, bar))
 

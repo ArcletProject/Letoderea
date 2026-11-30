@@ -12,6 +12,8 @@ from weakref import WeakKeyDictionary
 from tarina import is_async
 
 T = TypeVar("T")
+_R = TypeVar("_R", contravariant=True)
+_C = TypeVar("_C")
 T_Weak = TypeVar("T_Weak", bound=Hashable | Callable)
 
 TTarget: TypeAlias = Callable[..., Awaitable[T]] | Callable[..., T]
@@ -31,8 +33,8 @@ class Result(Generic[T]):
     value: T
 
 
-class Resultable(Protocol[T]):
-    def check_result(self, value: Any) -> Result[T] | None: ...
+class Resultable(Protocol[_R, _C]):
+    def check_result(self, value: _R) -> Result[_C] | None: ...
 
 
 async def run_always_await(target: Callable[..., Any] | Callable[..., Awaitable[Any]], *args, **kwargs) -> Any:

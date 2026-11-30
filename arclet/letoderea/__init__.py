@@ -36,7 +36,6 @@ from .ref import deref as deref
 from .scope import Scope as Scope
 from .scope import on as on
 from .scope import on_global as on_global
-from .scope import use as use
 from .subscriber import RESULT as RESULT
 from .subscriber import STACK as STACK
 from .subscriber import SUBSCRIBER as SUBSCRIBER

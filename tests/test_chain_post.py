@@ -9,9 +9,11 @@ import arclet.letoderea as le
 class BaseEvent:
     foo: str
 
-    def check_result(self, value) -> le.Result[str] | None:
+    def check_result(self, value: int | str) -> le.Result[str] | None:
         if isinstance(value, str):
             return le.Result(value)
+        if isinstance(value, int):
+            return le.Result(f"res_{value}")
 
 
 @le.make_event
@@ -29,14 +31,14 @@ async def test_communicate():
     async def s1(foo, bar):
         assert foo == "1"
         assert bar == "res_ster"
-        res = await le.post(BaseEvent("2"))
+        res = await le.post(BaseEvent("2"), validate=True)
         results.append(res)
         return "res_ster"
 
     @le.on(BaseEvent)
     async def s2(foo):
         assert foo == "2"
-        return f"res_{foo}"
+        return int(foo)
 
     await le.publish(DeriveEvent("1", "res_ster"))
     assert results[0] and results[0].value == "res_2"
@@ -60,7 +62,7 @@ async def test_result_validate():
     @le.on(BaseEvent)  # type: ignore
     async def s2(foo):
         if foo == "2":
-            return 12345
+            return 12345.5
         return f"res_{foo}"
 
     await le.publish(DeriveEvent("1", "res_ster"))

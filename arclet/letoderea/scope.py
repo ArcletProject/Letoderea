@@ -229,12 +229,16 @@ def configure(skip_req_missing: bool = False):
     Scope.global_skip_req_missing = skip_req_missing
 
 
-def on(event: type, func: Callable[..., Any] | None = None, priority: int = 16, providers: TProviders | None = None, propagators: list[Propagator] | None = None, once: bool = False, skip_req_missing: bool | None = None, label: str | None = None):
+def on(target: type | str | Publisher, func: Callable[..., Any] | None = None, priority: int = 16, providers: TProviders | None = None, propagators: list[Propagator] | None = None, once: bool = False, skip_req_missing: bool | None = None, label: str | None = None):
     if not (scope := scope_ctx.get()):
         scope = Scope.root()
+    if isinstance(target, str | Publisher):
+        if not func:
+            return scope.register(priority=priority, providers=providers, propagators=propagators, once=once, skip_req_missing=skip_req_missing, publisher=target, label=label)
+        return scope.register(func, priority=priority, providers=providers, propagators=propagators, once=once, skip_req_missing=skip_req_missing, publisher=target, label=label)
     if not func:
-        return scope.register(event=event, priority=priority, providers=providers, propagators=propagators, skip_req_missing=skip_req_missing, once=once, label=label)
-    return scope.register(func, event=event, priority=priority, providers=providers, propagators=propagators, skip_req_missing=skip_req_missing, once=once, label=label)
+        return scope.register(event=target, priority=priority, providers=providers, propagators=propagators, skip_req_missing=skip_req_missing, once=once, label=label)
+    return scope.register(func, event=target, priority=priority, providers=providers, propagators=propagators, skip_req_missing=skip_req_missing, once=once, label=label)
 
 
 def on_global(func: Callable[..., Any] | None = None, priority: int = 16, once: bool = False, skip_req_missing: bool | None = None, label: str | None = None):
@@ -243,11 +247,3 @@ def on_global(func: Callable[..., Any] | None = None, priority: int = 16, once: 
     if not func:
         return scope.register(event=None, priority=priority, skip_req_missing=skip_req_missing, once=once, label=label)
     return scope.register(func, event=None, priority=priority, skip_req_missing=skip_req_missing, once=once, label=label)
-
-
-def use(pub: str | Publisher, func: Callable[..., Any] | None = None, priority: int = 16, providers: TProviders | None = None, propagators: list[Propagator] | None = None, once: bool = False, skip_req_missing: bool | None = None, label: str | None = None):
-    if not (scope := scope_ctx.get()):
-        scope = Scope.root()
-    if not func:
-        return scope.register(priority=priority, providers=providers, propagators=propagators, once=once, skip_req_missing=skip_req_missing, publisher=pub, label=label)
-    return scope.register(func, priority=priority, providers=providers, propagators=propagators, once=once, skip_req_missing=skip_req_missing, publisher=pub, label=label)
